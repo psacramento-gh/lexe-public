@@ -790,7 +790,9 @@ class PaymentDetailBottomSheet extends StatelessWidget {
                           if (offerMinAmountSat != null)
                             InfoRow(
                               label: "Offer minimum amount",
-                              value: "$offerMinAmountSat sats",
+                              value: currency_format.formatSatsAmount(
+                                offerMinAmountSat,
+                              ),
                             ),
                           if (offer != null)
                             InfoRow(label: "Offer", value: offer.string),

@@ -23,6 +23,9 @@ pub(crate) struct SettingsRs {
     pub fiat_currency: Option<IsoCurrencyCode>,
     /// Show lightning and bitcoin sub-balances on the wallet home-page.
     pub show_split_balances: Option<bool>,
+    /// When true, display Bitcoin amounts with a "sats" suffix (e.g. "73,000
+    /// sats") instead of the locale-positioned ₿ symbol (e.g. "₿73,000").
+    pub show_sats_unit: Option<bool>,
     /// Onboarding state.
     pub onboarding_status: Option<OnboardingStatus>,
 }
@@ -47,6 +50,7 @@ impl Update for SettingsRs {
         self.fiat_currency.update(update.fiat_currency)?;
         self.show_split_balances
             .update(update.show_split_balances)?;
+        self.show_sats_unit.update(update.show_sats_unit)?;
         self.onboarding_status.update(update.onboarding_status)?;
 
         Ok(())
@@ -60,6 +64,7 @@ impl Default for SettingsRs {
             locale: None,
             fiat_currency: None,
             show_split_balances: None,
+            show_sats_unit: None,
             onboarding_status: None,
         }
     }
@@ -155,6 +160,7 @@ mod test {
         assert_eq!(settings.locale, None);
         assert_eq!(settings.fiat_currency, Some(IsoCurrencyCode::USD));
         assert_eq!(settings.show_split_balances, Some(true));
+        assert_eq!(settings.show_sats_unit, None);
         let onboarding_status = settings.onboarding_status.unwrap();
         assert_eq!(onboarding_status.has_connected_gdrive, Some(true));
         assert_eq!(onboarding_status.has_backed_up_seed_phrase, Some(false));

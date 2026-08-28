@@ -1083,21 +1083,11 @@ class PaymentAmountInputState extends State<PaymentAmountInput> {
 
   @override
   Widget build(BuildContext context) {
-    // Check locale-specific positioning by formatting a dummy amount
-    // Call formatSatsAmount on a dummy value using currently active locale
-    final formattedTest = currency_format.formatSatsAmount(
-      69,
-      bitcoinSymbol: true,
-    );
+    final affixes = currency_format.bitcoinAmountAffixes();
+    final showPrefix = affixes.prefix != null;
+    final showSuffix = affixes.suffix != null;
 
-    // Determine where the ₿ symbol appears based on locale formatting.
-    // If the formatted test doesn't clearly show the symbol at start or end
-    // (e.g., due to unexpected leading/trailing characters), we default to
-    // showing it as a prefix to ensure the symbol is always visible.
-    final showSuffix = formattedTest.endsWith("₿");
-    final showPrefix = !showSuffix;
-
-    // Common text style for amount input and bitcoin symbol
+    // Common text style for amount input and bitcoin unit label
     final amountTextStyle = Fonts.fontUI.copyWith(
       fontSize: Fonts.size800,
       fontVariations: [Fonts.weightMedium],
@@ -1115,7 +1105,7 @@ class PaymentAmountInputState extends State<PaymentAmountInput> {
     // Clean up
     textPainter.dispose();
 
-    // "₿ <amount>" or "<amount> ₿" depending on locale
+    // "<prefix><amount><suffix>", e.g. "₿ 123" / "123 ₿" / "123 sats"
     return Column(
       mainAxisAlignment: MainAxisAlignment.center,
       mainAxisSize: MainAxisSize.min,
@@ -1124,10 +1114,10 @@ class PaymentAmountInputState extends State<PaymentAmountInput> {
           mainAxisAlignment: MainAxisAlignment.center,
           mainAxisSize: MainAxisSize.min,
           children: [
-            // Left bitcoin symbol (only if locale uses prefix)
+            // Left unit label (only if the current unit/locale uses a prefix)
             if (showPrefix)
               Text(
-                "₿ ",
+                affixes.prefix!,
                 style: amountTextStyle.copyWith(color: LxColors.grey700),
               ),
             Flexible(
@@ -1171,10 +1161,10 @@ class PaymentAmountInputState extends State<PaymentAmountInput> {
                 ),
               ),
             ),
-            // Right bitcoin symbol (only if locale uses suffix)
+            // Right unit label (only if the current unit/locale uses a suffix)
             if (showSuffix)
               Text(
-                " ₿",
+                affixes.suffix!,
                 style: amountTextStyle.copyWith(color: LxColors.grey700),
               ),
           ],

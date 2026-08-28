@@ -48,6 +48,8 @@ pub struct Settings {
     pub locale: Option<String>,
     pub fiat_currency: Option<String>,
     pub show_split_balances: Option<bool>,
+    /// When true, display Bitcoin amounts with a "sats" suffix instead of ₿.
+    pub show_sats_unit: Option<bool>,
     pub onboarding_status: Option<OnboardingStatus>,
 }
 
@@ -97,6 +99,7 @@ impl From<SettingsRs> for Settings {
             locale: s.locale,
             fiat_currency: s.fiat_currency.map(|x| x.as_str().to_owned()),
             show_split_balances: s.show_split_balances,
+            show_sats_unit: s.show_sats_unit,
             onboarding_status: s.onboarding_status.map(OnboardingStatus::from),
         }
     }
@@ -169,6 +172,7 @@ impl TryFrom<Settings> for SettingsRs {
                 .map(IsoCurrencyCode::from_str)
                 .transpose()?,
             show_split_balances: s.show_split_balances,
+            show_sats_unit: s.show_sats_unit,
             onboarding_status: s
                 .onboarding_status
                 .map(OnboardingStatusRs::from),

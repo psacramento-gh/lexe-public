@@ -1,6 +1,8 @@
 import 'package:app_rs_dart/ffi/settings.dart'
     show OnboardingStatus, Settings, SettingsDb, WalletFundingState;
 import 'package:flutter/foundation.dart';
+import 'package:lexeapp/currency_format.dart'
+    show BitcoinDisplayUnit, applyShowSatsUnit;
 import 'package:lexeapp/notifier_ext.dart' show ValueNotifierExt;
 import 'package:lexeapp/prelude.dart';
 
@@ -12,13 +14,17 @@ class LxSettings {
     final locale = ValueNotifier(settings.locale);
     final fiatCurrency = ValueNotifier(settings.fiatCurrency);
     final showSplitBalances = ValueNotifier(settings.showSplitBalances);
+    final showSatsUnit = ValueNotifier(settings.showSatsUnit);
     final onboardingStatus = ValueNotifier(settings.onboardingStatus);
+
+    applyShowSatsUnit(settings.showSatsUnit);
 
     return LxSettings._(
       db,
       locale,
       fiatCurrency,
       showSplitBalances,
+      showSatsUnit,
       onboardingStatus,
     );
   }
@@ -28,6 +34,7 @@ class LxSettings {
     this._locale,
     this._fiatCurrency,
     this._showSplitBalances,
+    this._showSatsUnit,
     this._onboardingStatus,
   );
 
@@ -42,6 +49,13 @@ class LxSettings {
   final ValueNotifier<bool?> _showSplitBalances;
   ValueListenable<bool?> get showSplitBalances => this._showSplitBalances;
 
+  final ValueNotifier<bool?> _showSatsUnit;
+  ValueListenable<bool?> get showSatsUnit => this._showSatsUnit;
+
+  /// The currently selected Bitcoin amount display unit.
+  BitcoinDisplayUnit get bitcoinDisplayUnit =>
+      BitcoinDisplayUnit.fromShowSatsUnit(this._showSatsUnit.value);
+
   final ValueNotifier<OnboardingStatus?> _onboardingStatus;
   ValueListenable<OnboardingStatus?> get onboardingStatus =>
       this._onboardingStatus;
@@ -55,10 +69,20 @@ class LxSettings {
   void reset() {
     this._db.reset();
 
+    applyShowSatsUnit(null);
     this._locale.value = null;
     this._fiatCurrency.value = null;
     this._showSplitBalances.value = null;
+    this._showSatsUnit.value = null;
     this._onboardingStatus.value = null;
+  }
+
+  /// Toggle between ₿-prefixed amounts and the "sats" suffix.
+  FfiResult<void> toggleBitcoinDisplayUnit() {
+    final next = this.bitcoinDisplayUnit == BitcoinDisplayUnit.bitcoinSymbol
+        ? BitcoinDisplayUnit.sats
+        : BitcoinDisplayUnit.bitcoinSymbol;
+    return this.update(Settings(showSatsUnit: next.showSatsUnit));
   }
 
   FfiResult<void> update(final Settings update) {
@@ -68,10 +92,17 @@ class LxSettings {
       return result;
     }
 
+    // Apply the display-unit global before notifying listeners so rebuilt
+    // widgets format amounts with the new unit.
+    if (update.showSatsUnit != null) {
+      applyShowSatsUnit(update.showSatsUnit);
+    }
+
     // Update ValueNotifier's
     this._locale.update(update.locale);
     this._fiatCurrency.update(update.fiatCurrency);
     this._showSplitBalances.update(update.showSplitBalances);
+    this._showSatsUnit.update(update.showSatsUnit);
     this._onboardingStatus.update(update.onboardingStatus);
 
     // Can't create an Ok(void), so just return this `result` that conveniently

@@ -3,6 +3,60 @@
 import 'package:app_rs_dart/ffi/types.dart' show PaymentDirection;
 import 'package:intl/intl.dart' show NumberFormat;
 
+/// How Bitcoin amounts (denominated in satoshis) are labeled in the UI.
+enum BitcoinDisplayUnit {
+  /// Locale-positioned ₿ symbol, e.g. "₿73,000" (en_US) or "73 000 ₿" (fr_FR).
+  bitcoinSymbol,
+
+  /// Always-suffixed sats label, e.g. "73,000 sats".
+  sats;
+
+  factory BitcoinDisplayUnit.fromShowSatsUnit(bool? showSatsUnit) =>
+      (showSatsUnit ?? false) ? sats : bitcoinSymbol;
+
+  /// Compact label shown in the sidebar toggle.
+  String get menuLabel => switch (this) {
+    bitcoinSymbol => "₿",
+    sats => "sats",
+  };
+
+  /// Value persisted in `Settings.showSatsUnit`.
+  bool get showSatsUnit => this == sats;
+}
+
+/// The currently selected [BitcoinDisplayUnit]. Updated from app settings.
+/// Defaults to [BitcoinDisplayUnit.bitcoinSymbol].
+BitcoinDisplayUnit currentDisplayUnit = BitcoinDisplayUnit.bitcoinSymbol;
+
+/// Apply a persisted [Settings.showSatsUnit] value to [currentDisplayUnit].
+void applyShowSatsUnit(bool? showSatsUnit) {
+  currentDisplayUnit = BitcoinDisplayUnit.fromShowSatsUnit(showSatsUnit);
+}
+
+/// Prefix and/or suffix to render around a Bitcoin amount input field.
+({String? prefix, String? suffix}) bitcoinAmountAffixes({
+  BitcoinDisplayUnit? unit,
+  String? locale,
+}) {
+  final displayUnit = unit ?? currentDisplayUnit;
+  switch (displayUnit) {
+    case BitcoinDisplayUnit.sats:
+      return (prefix: null, suffix: " sats");
+    case BitcoinDisplayUnit.bitcoinSymbol:
+      // Check locale-specific positioning by formatting a dummy amount.
+      final formattedTest = formatSatsAmount(
+        69,
+        bitcoinSymbol: true,
+        unit: BitcoinDisplayUnit.bitcoinSymbol,
+        locale: locale,
+      );
+      if (formattedTest.endsWith("₿")) {
+        return (prefix: null, suffix: " ₿");
+      }
+      return (prefix: "₿ ", suffix: null);
+  }
+}
+
 const int satsPerBtc = 100000000; // 1e8, 100 million sats
 
 /// Regex to strip trailing fractional zeros
@@ -90,14 +144,18 @@ String formatSatsToBtcForUri(int sats, {bool padded = false}) {
 /// Format a bitcoin amount in satoshis.
 ///
 /// * Specify the sign ('+' vs '-') with the `direction`.
-/// * Include the "₿" symbol with `bitcoinSymbol: true`, positioned according
-///   to locale conventions (prefix for en_US, suffix for fr_FR, etc.).
+/// * Include a unit label with `bitcoinSymbol: true`. The label follows
+///   [unit] (or [currentDisplayUnit] if `unit` is omitted):
+///   * [BitcoinDisplayUnit.bitcoinSymbol]: "₿", positioned according to locale
+///     conventions (prefix for en_US, suffix for fr_FR, etc.).
+///   * [BitcoinDisplayUnit.sats]: always a "sats" suffix (e.g. "73,000 sats").
 ///
 /// ### Examples
 ///
 /// ```dart
 /// assert("₿73,000" == formatSatsAmount(73000, locale: "en_US"));
 /// assert("73 000 ₿" == formatSatsAmount(73000, locale: "fr_FR"));
+/// assert("73,000 sats" == formatSatsAmount(73000, unit: BitcoinDisplayUnit.sats, locale: "en_US"));
 /// assert("+₿73,000" == formatSatsAmount(73000, direction: PaymentDirection.inbound, locale: "en_US"));
 /// assert("-₿73,000" == formatSatsAmount(73000, direction: PaymentDirection.outbound, locale: "en_US"));
 /// assert("+73 000 ₿" == formatSatsAmount(73000, direction: PaymentDirection.inbound, locale: "fr_FR"));
@@ -109,21 +167,13 @@ String formatSatsAmount(
   int amountSats, {
   PaymentDirection? direction,
   bool bitcoinSymbol = true,
+  BitcoinDisplayUnit? unit,
   String? locale,
 }) {
   final sign = (direction != null) ? directionToSign(direction) : "";
+  final displayUnit = unit ?? currentDisplayUnit;
 
-  if (bitcoinSymbol) {
-    // Use currency formatting to position the ₿ symbol correctly for the locale
-    // `symbol` directly sets what symbol to use in place of the currency
-    final NumberFormat currencyFormatter = NumberFormat.currency(
-      locale: locale,
-      symbol: "₿",
-      decimalDigits: 0,
-    );
-    final amountStr = currencyFormatter.format(amountSats);
-    return "$sign$amountStr";
-  } else {
+  if (!bitcoinSymbol) {
     // Just format the number without any currency symbol
     final NumberFormat formatter = NumberFormat.decimalPatternDigits(
       decimalDigits: 0,
@@ -132,12 +182,32 @@ String formatSatsAmount(
     final amountStr = formatter.format(amountSats);
     return "$sign$amountStr";
   }
+
+  if (displayUnit == BitcoinDisplayUnit.sats) {
+    final NumberFormat formatter = NumberFormat.decimalPatternDigits(
+      decimalDigits: 0,
+      locale: locale,
+    );
+    final amountStr = formatter.format(amountSats);
+    return "$sign$amountStr sats";
+  }
+
+  // Use currency formatting to position the ₿ symbol correctly for the locale
+  // `symbol` directly sets what symbol to use in place of the currency
+  final NumberFormat currencyFormatter = NumberFormat.currency(
+    locale: locale,
+    symbol: "₿",
+    decimalDigits: 0,
+  );
+  final amountStr = currencyFormatter.format(amountSats);
+  return "$sign$amountStr";
 }
 
-/// Format a millisatoshi amount with full millisat precision, using the "₿"
-/// symbol like [formatSatsAmount] (e.g. "₿123.456"). The sub-sat portion is
-/// padded to 3 digits with trailing zeros trimmed, and omitted entirely for
-/// whole-sat amounts. Unlike float-based formatting, this is exact.
+/// Format a millisatoshi amount with full millisat precision, using the same
+/// unit label as [formatSatsAmount] (e.g. "₿123.456" or "123.456 sats"). The
+/// sub-sat portion is padded to 3 digits with trailing zeros trimmed, and
+/// omitted entirely for whole-sat amounts. Unlike float-based formatting, this
+/// is exact.
 ///
 /// ### Examples
 ///
@@ -153,14 +223,16 @@ String formatSatsAmount(
 String formatMsatAmount(
   int amountMsats, {
   PaymentDirection? direction,
+  BitcoinDisplayUnit? unit,
   String? locale,
 }) {
   final (wholeSats, msatsFrac) = divRem(amountMsats.abs(), 1000);
 
-  // Format the whole-sats portion with the ₿ symbol, sign, and locale grouping.
+  // Format the whole-sats portion with the unit label, sign, and locale grouping.
   final whole = formatSatsAmount(
     wholeSats,
     direction: direction,
+    unit: unit,
     locale: locale,
   );
   if (msatsFrac == 0) return whole;

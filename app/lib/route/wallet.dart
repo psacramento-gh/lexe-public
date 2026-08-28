@@ -817,6 +817,15 @@ class WalletPageState extends State<WalletPage> {
 
   @override
   Widget build(BuildContext context) {
+    // Rebuild the wallet (and drawer) when the Bitcoin display unit changes so
+    // every amount on this page picks up the new format immediately.
+    return ValueListenableBuilder<bool?>(
+      valueListenable: this.widget.settings.showSatsUnit,
+      builder: (context, _, _) => this._buildScaffold(context),
+    );
+  }
+
+  Widget _buildScaffold(BuildContext context) {
     return Scaffold(
       key: this.scaffoldKey,
       extendBodyBehindAppBar: true,
@@ -829,6 +838,7 @@ class WalletPageState extends State<WalletPage> {
       ),
       drawer: WalletDrawer(
         config: this.widget.config,
+        settings: this.widget.settings,
         humanBitcoinAddressService: this.humanBitcoinAddressService,
         onChannelsMenuPressed: this.onOpenChannelsPage,
         onNodeInfoMenuPressed: this.onNodeInfoMenuPressed,
@@ -1377,6 +1387,7 @@ class WalletDrawer extends StatelessWidget {
   const WalletDrawer({
     super.key,
     required this.config,
+    required this.settings,
     required this.humanBitcoinAddressService,
     // this.onSettingsPressed,
     // this.onBackupPressed,
@@ -1393,6 +1404,7 @@ class WalletDrawer extends StatelessWidget {
   });
 
   final Config config;
+  final LxSettings settings;
   final HumanBitcoinAddressService humanBitcoinAddressService;
 
   // final VoidCallback? onSettingsPressed;
@@ -1444,6 +1456,27 @@ class WalletDrawer extends StatelessWidget {
                   title: "Security",
                   icon: LxIcons.security,
                   onTap: this.onSecurityMenuPressed,
+                ),
+                ValueListenableBuilder<bool?>(
+                  valueListenable: this.settings.showSatsUnit,
+                  builder: (context, showSatsUnit, _) {
+                    final unit = currency_format
+                        .BitcoinDisplayUnit.fromShowSatsUnit(showSatsUnit);
+                    return DrawerListItem(
+                      title: "Bitcoin units",
+                      icon: LxIcons.bitcoin,
+                      trailing: Text(
+                        unit.menuLabel,
+                        style: Fonts.fontUI.copyWith(
+                          fontSize: Fonts.size400,
+                          color: LxColors.fgSecondary,
+                          fontVariations: [Fonts.weightMedium],
+                        ),
+                      ),
+                      onTap: () =>
+                          this.settings.toggleBitcoinDisplayUnit().unwrap(),
+                    );
+                  },
                 ),
                 // TODO(phlip9): impl
                 // // * Settings
@@ -1731,11 +1764,18 @@ class ClaimedHba extends StatelessWidget {
 }
 
 class DrawerListItem extends StatelessWidget {
-  const DrawerListItem({super.key, this.title, this.icon, this.onTap});
+  const DrawerListItem({
+    super.key,
+    this.title,
+    this.icon,
+    this.onTap,
+    this.trailing,
+  });
 
   final String? title;
   final IconData? icon;
   final VoidCallback? onTap;
+  final Widget? trailing;
 
   @override
   Widget build(BuildContext context) {
@@ -1756,6 +1796,7 @@ class DrawerListItem extends StatelessWidget {
               ),
             )
           : null,
+      trailing: this.trailing,
       onTap: this.onTap,
     );
   }
@@ -2489,9 +2530,8 @@ class PaymentsListEntry extends StatelessWidget {
       ),
     );
 
-    // TODO(phlip9): display as BTC rather than sats depending on user
-    //               preferences.
-    // the weird unicode thing that isn't rendering is the BTC B currency symbol
+    // TODO(phlip9): optionally display as BTC (e.g. "₿0.00001230") rather than
+    //               whole sats, depending on user preferences.
     // "+₿0.00001230",
 
     final Color primaryValueColor = switch ((status, direction)) {
