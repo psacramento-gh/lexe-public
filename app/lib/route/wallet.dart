@@ -1460,10 +1460,8 @@ class WalletDrawer extends StatelessWidget {
                 ValueListenableBuilder<bool?>(
                   valueListenable: this.settings.showSatsUnit,
                   builder: (context, showSatsUnit, _) {
-                    final unit =
-                        currency_format.BitcoinDisplayUnit.fromShowSatsUnit(
-                          showSatsUnit,
-                        );
+                    final unit = currency_format
+                        .BitcoinDisplayUnit.fromShowSatsUnit(showSatsUnit);
                     return DrawerListItem(
                       title: "Bitcoin units",
                       icon: LxIcons.bitcoin,

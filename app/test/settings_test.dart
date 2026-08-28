@@ -16,10 +16,7 @@ void main() {
       settings.bitcoinDisplayUnit,
       currency_format.BitcoinDisplayUnit.bitcoinSymbol,
     );
-    expect(
-      currency_format.formatSatsAmount(73000, locale: "en_US"),
-      "₿73,000",
-    );
+    expect(currency_format.formatSatsAmount(73000, locale: "en_US"), "₿73,000");
 
     settings.toggleBitcoinDisplayUnit().unwrap();
 
@@ -40,9 +37,6 @@ void main() {
       currency_format.BitcoinDisplayUnit.bitcoinSymbol,
     );
     expect(settings.showSatsUnit.value, isFalse);
-    expect(
-      currency_format.formatSatsAmount(73000, locale: "en_US"),
-      "₿73,000",
-    );
+    expect(currency_format.formatSatsAmount(73000, locale: "en_US"), "₿73,000");
   });
 }
