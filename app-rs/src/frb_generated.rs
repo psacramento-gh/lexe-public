@@ -3215,6 +3215,7 @@ impl SseDecode for crate::ffi::settings::Settings {
         let mut var_fiatCurrency = <Option<String>>::sse_decode(deserializer);
         let mut var_showSplitBalances =
             <Option<bool>>::sse_decode(deserializer);
+        let mut var_showSatsUnit = <Option<bool>>::sse_decode(deserializer);
         let mut var_onboardingStatus = <Option<
             crate::ffi::settings::OnboardingStatus,
         >>::sse_decode(deserializer);
@@ -3222,6 +3223,7 @@ impl SseDecode for crate::ffi::settings::Settings {
             locale: var_locale,
             fiat_currency: var_fiatCurrency,
             show_split_balances: var_showSplitBalances,
+            show_sats_unit: var_showSatsUnit,
             onboarding_status: var_onboardingStatus,
         };
     }
@@ -5118,6 +5120,7 @@ impl flutter_rust_bridge::IntoDart for crate::ffi::settings::Settings {
             self.locale.into_into_dart().into_dart(),
             self.fiat_currency.into_into_dart().into_dart(),
             self.show_split_balances.into_into_dart().into_dart(),
+            self.show_sats_unit.into_into_dart().into_dart(),
             self.onboarding_status.into_into_dart().into_dart(),
         ]
         .into_dart()
@@ -6880,6 +6883,7 @@ impl SseEncode for crate::ffi::settings::Settings {
         <Option<String>>::sse_encode(self.locale, serializer);
         <Option<String>>::sse_encode(self.fiat_currency, serializer);
         <Option<bool>>::sse_encode(self.show_split_balances, serializer);
+        <Option<bool>>::sse_encode(self.show_sats_unit, serializer);
         <Option<crate::ffi::settings::OnboardingStatus>>::sse_encode(
             self.onboarding_status,
             serializer,

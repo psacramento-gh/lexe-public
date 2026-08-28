@@ -1,5 +1,6 @@
 import 'package:app_rs_dart/ffi/types.dart' show PaymentDirection;
-import 'package:flutter_test/flutter_test.dart' show expect, test;
+import 'package:flutter_test/flutter_test.dart'
+    show expect, isNull, setUp, test;
 import 'package:lexeapp/currency_format.dart' as currency_format;
 
 void assertApproxEq(double actual, double expected, {double eps = 1e-9}) {
@@ -11,6 +12,11 @@ void assertApproxEq(double actual, double expected, {double eps = 1e-9}) {
 }
 
 void main() {
+  setUp(() {
+    currency_format.currentDisplayUnit =
+        currency_format.BitcoinDisplayUnit.bitcoinSymbol;
+  });
+
   test("currency_format.satsToBtc", () {
     assertApproxEq(0.00001234, currency_format.satsToBtc(1234));
   });
@@ -127,6 +133,42 @@ void main() {
       currency_format.formatSatsAmount(1234567, locale: "fr_FR"),
       "1\u202F234\u202F567\xa0₿",
     );
+
+    // Sats unit: always a "sats" suffix, independent of locale symbol position.
+    expect(
+      currency_format.formatSatsAmount(
+        73000,
+        unit: currency_format.BitcoinDisplayUnit.sats,
+        locale: "en_US",
+      ),
+      "73,000 sats",
+    );
+    expect(
+      currency_format.formatSatsAmount(
+        73000,
+        unit: currency_format.BitcoinDisplayUnit.sats,
+        locale: "fr_FR",
+      ),
+      "73\u202F000 sats",
+    );
+    expect(
+      currency_format.formatSatsAmount(
+        73000,
+        direction: PaymentDirection.inbound,
+        unit: currency_format.BitcoinDisplayUnit.sats,
+        locale: "en_US",
+      ),
+      "+73,000 sats",
+    );
+    expect(
+      currency_format.formatSatsAmount(
+        73000,
+        direction: PaymentDirection.outbound,
+        unit: currency_format.BitcoinDisplayUnit.sats,
+        locale: "en_US",
+      ),
+      "-73,000 sats",
+    );
   });
 
   test("currency_format.formatMsatAmount", () {
@@ -160,6 +202,81 @@ void main() {
     // no-break space and uses "," as the decimal separator, and suffixes ₿.
     expect(fmt(1234500, locale: "fr_FR"), "1 234,5 ₿");
     expect(fmt(1234500, locale: "da_DK"), "1.234,5 ₿");
+
+    // Sats unit inserts the fraction before the "sats" suffix.
+    expect(
+      currency_format.formatMsatAmount(
+        123456,
+        unit: currency_format.BitcoinDisplayUnit.sats,
+        locale: "en_US",
+      ),
+      "123.456 sats",
+    );
+    expect(
+      currency_format.formatMsatAmount(
+        123000,
+        unit: currency_format.BitcoinDisplayUnit.sats,
+        locale: "en_US",
+      ),
+      "123 sats",
+    );
+    expect(
+      currency_format.formatMsatAmount(
+        123456,
+        direction: PaymentDirection.outbound,
+        unit: currency_format.BitcoinDisplayUnit.sats,
+        locale: "en_US",
+      ),
+      "-123.456 sats",
+    );
+  });
+
+  test("currency_format.bitcoinAmountAffixes", () {
+    final btc = currency_format.bitcoinAmountAffixes(
+      unit: currency_format.BitcoinDisplayUnit.bitcoinSymbol,
+      locale: "en_US",
+    );
+    expect(btc.prefix, "₿ ");
+    expect(btc.suffix, isNull);
+
+    final btcFr = currency_format.bitcoinAmountAffixes(
+      unit: currency_format.BitcoinDisplayUnit.bitcoinSymbol,
+      locale: "fr_FR",
+    );
+    expect(btcFr.prefix, isNull);
+    expect(btcFr.suffix, " ₿");
+
+    final sats = currency_format.bitcoinAmountAffixes(
+      unit: currency_format.BitcoinDisplayUnit.sats,
+      locale: "en_US",
+    );
+    expect(sats.prefix, isNull);
+    expect(sats.suffix, " sats");
+  });
+
+  test("currency_format.applyShowSatsUnit updates currentDisplayUnit", () {
+    currency_format.applyShowSatsUnit(true);
+    expect(
+      currency_format.currentDisplayUnit,
+      currency_format.BitcoinDisplayUnit.sats,
+    );
+    expect(
+      currency_format.formatSatsAmount(73000, locale: "en_US"),
+      "73,000 sats",
+    );
+
+    currency_format.applyShowSatsUnit(false);
+    expect(
+      currency_format.currentDisplayUnit,
+      currency_format.BitcoinDisplayUnit.bitcoinSymbol,
+    );
+    expect(currency_format.formatSatsAmount(73000, locale: "en_US"), "₿73,000");
+
+    currency_format.applyShowSatsUnit(null);
+    expect(
+      currency_format.currentDisplayUnit,
+      currency_format.BitcoinDisplayUnit.bitcoinSymbol,
+    );
   });
 
   test("currency_format.formatFiatParts", () {

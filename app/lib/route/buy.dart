@@ -15,6 +15,7 @@ import 'package:lexeapp/components.dart'
         PaymentAmountInputState,
         ScrollableSinglePageBody,
         showModalAsyncFlow;
+import 'package:lexeapp/currency_format.dart' as currency_format;
 import 'package:lexeapp/prelude.dart';
 import 'package:lexeapp/style.dart' show LxIcons, Space;
 import 'package:lexeapp/url.dart' as url;
@@ -38,7 +39,9 @@ class _BuyPageState extends State<BuyPage> {
   Result<(), String> validateMsatAmount({required int msat}) =>
       (msat ~/ 1000) >= minimumBuySats
       ? const Ok(())
-      : const Err("Enter at least ₿5000");
+      : Err(
+          "Enter at least ${currency_format.formatSatsAmount(minimumBuySats)}",
+        );
 
   Future<void> onConfirm() async {
     final amountInput = this.amountKey.currentState!;

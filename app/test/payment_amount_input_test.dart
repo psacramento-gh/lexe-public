@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/intl.dart' show Intl;
 import 'package:lexeapp/components.dart'
     show PaymentAmountInput, PaymentAmountInputState;
+import 'package:lexeapp/currency_format.dart' as currency_format;
 import 'package:lexeapp/result.dart' show Ok, Result;
 
 void main() {
@@ -197,6 +198,25 @@ void main() {
 
       expect(key.currentState!.validate(), isFalse);
     });
+  });
+
+  testWidgets('shows ₿ prefix by default and sats suffix when selected', (
+    tester,
+  ) async {
+    currency_format.currentDisplayUnit =
+        currency_format.BitcoinDisplayUnit.bitcoinSymbol;
+    await pumpAmountInput(tester);
+    expect(find.text('₿ '), findsOneWidget);
+    expect(find.text(' sats'), findsNothing);
+
+    currency_format.currentDisplayUnit =
+        currency_format.BitcoinDisplayUnit.sats;
+    await pumpAmountInput(tester);
+    expect(find.text(' sats'), findsOneWidget);
+    expect(find.text('₿ '), findsNothing);
+
+    currency_format.currentDisplayUnit =
+        currency_format.BitcoinDisplayUnit.bitcoinSymbol;
   });
 }
 

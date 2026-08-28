@@ -52,12 +52,16 @@ class Settings {
   final String? locale;
   final String? fiatCurrency;
   final bool? showSplitBalances;
+
+  /// When true, display Bitcoin amounts with a "sats" suffix instead of ₿.
+  final bool? showSatsUnit;
   final OnboardingStatus? onboardingStatus;
 
   const Settings({
     this.locale,
     this.fiatCurrency,
     this.showSplitBalances,
+    this.showSatsUnit,
     this.onboardingStatus,
   });
 
@@ -66,6 +70,7 @@ class Settings {
       locale.hashCode ^
       fiatCurrency.hashCode ^
       showSplitBalances.hashCode ^
+      showSatsUnit.hashCode ^
       onboardingStatus.hashCode;
 
   @override
@@ -76,6 +81,7 @@ class Settings {
           locale == other.locale &&
           fiatCurrency == other.fiatCurrency &&
           showSplitBalances == other.showSplitBalances &&
+          showSatsUnit == other.showSatsUnit &&
           onboardingStatus == other.onboardingStatus;
 }
 
